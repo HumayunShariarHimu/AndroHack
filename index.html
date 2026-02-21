@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AndroHack — App Lounge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050a0e;
+  --bg2: #0a1520;
+  --bg3: #0f1e2d;
+  --card: #0d1b2a;
+  --border: #1a3a5c;
+  --accent: #00ffe5;
+  --accent2: #00a8ff;
+  --accent3: #ff4d4d;
+  --green: #00ff88;
+  --text: #c8e6ff;
+  --text2: #7aadcc;
+  --text3: #3d6e8a;
+  --glow: 0 0 10px #00ffe580, 0 0 30px #00ffe530;
+  --glow2: 0 0 8px #00a8ff60;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── PRELOADER ── */
+#preloader {
+  position: fixed; inset: 0; z-index: 9999;
+  background: #050a0e;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 28px;
+}
+.pre-logo {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  font-weight: 900;
+  color: #00ffe5;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 20px #00ffe5, 0 0 60px #00ffe570, 0 0 100px #00ffe530;
+  animation: flicker 0.8s infinite alternate;
+}
+@keyframes flicker {
+  0%   { opacity: 1; text-shadow: 0 0 20px #00ffe5, 0 0 60px #00ffe570; }
+  60%  { opacity: 0.95; }
+  100% { opacity: 0.88; text-shadow: 0 0 10px #00ffe5, 0 0 30px #00ffe550; }
+}
+.pre-bar-wrap {
+  width: min(340px, 80vw);
+  height: 4px;
+  background: #1a3a5c;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pre-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #00ffe5, #00a8ff);
+  border-radius: 4px;
+  animation: loadbar 2.8s ease forwards;
+}
+@keyframes loadbar { from { width: 0% } to { width: 100% } }
+.pre-sub {
+  font-family: 'Share Tech Mono', monospace;
+  color: #3d6e8a;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── MAIN APP ── */
+#app {
+  display: none;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Hind Siliguri', sans-serif;
+}
+/* noise overlay */
+#app::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: #050a0ecc;
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.logo-h {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  letter-spacing: 0.08em;
+}
+.logo-h span { color: var(--accent2); }
+
+/* ── SEARCH BAR ── */
+.search-wrap {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  flex: 0 1 380px;
+  transition: border-color 0.3s;
+}
+.search-wrap:focus-within { border-color: var(--accent); box-shadow: var(--glow2); }
+.search-wrap input {
+  background: transparent; border: none; outline: none;
+  color: var(--text); font-family: 'Share Tech Mono', monospace;
+  font-size: 0.9rem; width: 100%;
+}
+.search-wrap input::placeholder { color: var(--text3); }
+.search-icon { color: var(--accent); font-size: 1rem; flex-shrink: 0; }
+
+/* search type tabs */
+.s-tabs { display: flex; gap: 8px; }
+.s-tab {
+  padding: 4px 12px; border-radius: 20px; font-size: 0.75rem;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text2); cursor: pointer; font-family: 'Share Tech Mono', monospace;
+  transition: all 0.2s;
+}
+.s-tab.active, .s-tab:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+
+/* ── CATEGORIES NAV ── */
+.cat-nav {
+  display: flex; gap: 8px; overflow-x: auto; padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+.cat-btn {
+  white-space: nowrap; padding: 6px 16px; border-radius: 20px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text2); cursor: pointer; font-size: 0.8rem;
+  font-family: 'Share Tech Mono', monospace; transition: all 0.2s;
+}
+.cat-btn:hover, .cat-btn.active {
+  background: var(--accent); color: #000; border-color: var(--accent);
+  box-shadow: 0 0 10px #00ffe550;
+}
+
+/* ── MAIN GRID ── */
+main { padding: 24px; position: relative; z-index: 1; }
+.section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.9rem;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin: 32px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title::before {
+  content: '';
+  display: inline-block; width: 4px; height: 16px;
+  background: var(--accent); border-radius: 2px;
+  box-shadow: var(--glow);
+}
+.cat-count {
+  font-size: 0.7rem; color: var(--text3);
+  background: var(--bg3); border: 1px solid var(--border);
+  padding: 2px 8px; border-radius: 20px;
+}
+
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* ── APP CARD ── */
+.app-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 12px;
+  transition: border-color 0.3s, transform 0.2s, box-shadow 0.3s;
+  position: relative; overflow: hidden;
+}
+.app-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.app-card:hover {
+  border-color: var(--accent2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px #00a8ff20, 0 0 0 1px #00a8ff20;
+}
+.app-card:hover::after { opacity: 1; }
+
+.card-top { display: flex; align-items: flex-start; gap: 12px; }
+.app-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--bg3), var(--border));
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; flex-shrink: 0;
+}
+.app-meta { flex: 1; min-width: 0; }
+.app-name {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.95rem; color: var(--text);
+  font-weight: 600; margin-bottom: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.app-pkg {
+  font-size: 0.7rem; color: var(--text3);
+  font-family: 'Share Tech Mono', monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.app-badge {
+  font-size: 0.65rem; padding: 2px 8px; border-radius: 10px;
+  font-family: 'Share Tech Mono', monospace; white-space: nowrap;
+  flex-shrink: 0;
+}
+.badge-net  { background: #00a8ff20; color: var(--accent2); border: 1px solid #00a8ff40; }
+.badge-hack { background: #ff4d4d20; color: var(--accent3); border: 1px solid #ff4d4d40; }
+.badge-sec  { background: #00ff8820; color: var(--green);   border: 1px solid #00ff8840; }
+.badge-tool { background: #ff9d0020; color: #ff9d00;        border: 1px solid #ff9d0040; }
+.badge-sys  { background: #b000ff20; color: #c84bff;        border: 1px solid #b000ff40; }
+
+.app-desc {
+  font-size: 0.82rem; color: var(--text2); line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-desc.expanded { -webkit-line-clamp: unset; }
+
+.read-more {
+  background: none; border: none; color: var(--accent2);
+  font-size: 0.75rem; cursor: pointer; padding: 0;
+  font-family: 'Share Tech Mono', monospace; text-align: left;
+  transition: color 0.2s;
+}
+.read-more:hover { color: var(--accent); }
+
+/* card actions */
+.card-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.btn-action {
+  flex: 1; min-width: 80px;
+  padding: 7px 10px; border-radius: 7px;
+  font-size: 0.72rem; cursor: pointer; text-align: center;
+  font-family: 'Share Tech Mono', monospace; text-decoration: none;
+  transition: all 0.2s; border: 1px solid;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.btn-play {
+  background: #00a8ff15; color: var(--accent2); border-color: #00a8ff40;
+}
+.btn-play:hover { background: var(--accent2); color: #000; box-shadow: 0 0 10px #00a8ff50; }
+.btn-search {
+  background: #00ffe515; color: var(--accent); border-color: #00ffe540;
+}
+.btn-search:hover { background: var(--accent); color: #000; box-shadow: var(--glow); }
+.btn-tut {
+  background: #00ff8815; color: var(--green); border-color: #00ff8840;
+}
+.btn-tut:hover { background: var(--green); color: #000; }
+.btn-web {
+  background: #ff9d0015; color: #ff9d00; border-color: #ff9d0040;
+}
+.btn-web:hover { background: #ff9d00; color: #000; }
+
+/* ── NO RESULTS ── */
+.no-results {
+  text-align: center; padding: 60px 20px;
+  color: var(--text3); font-family: 'Share Tech Mono', monospace;
+  font-size: 0.9rem; display: none;
+}
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display: flex; gap: 20px; padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.75rem; color: var(--text3);
+  flex-wrap: wrap;
+}
+.stat { display: flex; align-items: center; gap: 6px; }
+.stat-val { color: var(--accent); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 24px;
+  text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text3);
+  position: relative; z-index: 1;
+  background: var(--bg2);
+}
+footer .brand {
+  color: var(--accent); font-size: 1rem;
+  font-family: 'Orbitron', monospace; font-weight: 700;
+  text-shadow: var(--glow); letter-spacing: 0.1em;
+}
+footer .copy { margin-top: 6px; color: var(--text2); }
+footer .copy span { color: var(--accent2); }
+
+/* scroll to top */
+.scroll-top {
+  position: fixed; bottom: 24px; right: 24px; z-index: 200;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--accent); color: #000;
+  border: none; cursor: pointer; font-size: 1.2rem;
+  box-shadow: var(--glow); display: none;
+  align-items: center; justify-content: center;
+  transition: transform 0.2s;
+}
+.scroll-top:hover { transform: scale(1.1); }
+.scroll-top.show { display: flex; }
+
+/* grid line bg */
+.grid-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0,255,229,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,229,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* responsive */
+@media (max-width: 600px) {
+  header { padding: 10px 14px; }
+  main { padding: 14px; }
+  .apps-grid { grid-template-columns: 1fr; }
+  .logo-h { font-size: 1.1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pre-logo">AndroHack</div>
+  <div class="pre-bar-wrap"><div class="pre-bar"></div></div>
+  <div class="pre-sub">INITIALIZING SYSTEM...</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="grid-bg"></div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-h">Andro<span>Hack</span></div>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="অ্যাপ খুঁজুন..." oninput="filterApps()">
+    </div>
+    <div class="s-tabs">
+      <button class="s-tab active" onclick="setSearchType('all', this)">সব</button>
+      <button class="s-tab" onclick="setSearchType('name', this)">নাম</button>
+      <button class="s-tab" onclick="setSearchType('cat', this)">ক্যাটাগরি</button>
+    </div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat">মোট অ্যাপ: <span class="stat-val" id="totalCount">0</span></div>
+    <div class="stat">ক্যাটাগরি: <span class="stat-val">18</span></div>
+    <div class="stat">দেখাচ্ছে: <span class="stat-val" id="visibleCount">0</span></div>
+  </div>
+
+  <!-- CATEGORY NAV -->
+  <nav class="cat-nav" id="catNav">
+    <button class="cat-btn active" onclick="filterCat('all', this)">🔍 সব</button>
+  </nav>
+
+  <main id="mainContent"></main>
+
+  <div class="no-results" id="noResults">❌ কোনো অ্যাপ পাওয়া যায়নি</div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="brand">AndroHack</div>
+    <div class="copy">© <span>Humayun Shariar Himu</span> — All Rights Reserved</div>
+    <div style="margin-top:8px;color:var(--text3);font-size:0.7rem;">Educational Purpose Only</div>
+  </footer>
+</div>
+
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ═══════════════════════════════════════════
+// APP DATABASE
+// ═══════════════════════════════════════════
+const APPS = [
+  // ── NETWORKING ──
+  { cat: "Networking", name: "Anonymous Email", pkg: null, badge: "badge-net", icon: "📧",
+    desc: "Anonymous Mail পাঠানো এবং Mail Spoofing-এর জন্য ব্যবহৃত হতো। বর্তমানে সার্ভার নিষ্ক্রিয়তার কারণে কাজ করে না। অনলাইনে 'Anonymous Mail Sender Online' বা 'Fake Mail Online' খুঁজুন।",
+    webOnly: true, webUrl: "https://www.google.com/search?q=Anonymous+Mail+Sender+Online" },
+  { cat: "Networking", name: "CompruebaIP", pkg: "com.alexisabarca.android.ipchecker", badge: "badge-net", icon: "🌐",
+    desc: "লোকাল নেটওয়ার্কের যাবতীয় তথ্য অনুসন্ধান করতে পারেন। নেটওয়ার্কিং ইনফরমেশন গ্রাবিং করে হ্যাকিং পরিচালনায় ইফেক্টিভ।" },
+  { cat: "Networking", name: "Dirección IP", pkg: "com.inuxmix.direccionip", badge: "badge-net", icon: "📡",
+    desc: "নেটওয়ার্ক প্রটোকল যেমন আইপি এড্রেস ইনফো এক্সপ্লোরিং এর জন্য কাজে আসতে পারে।" },
+  { cat: "Networking", name: "Fake GPS", pkg: "com.lexa.fakegps", badge: "badge-net", icon: "📍",
+    desc: "ডিভাইসের নেটওয়ার্ক বেইজড ফেইক জিপিএস তৈরী করে যাতে ডিভাইস ট্রাকিং করা হলেও সঠিক লোকেশন ট্রেস করতে না পারে।" },
+  { cat: "Networking", name: "Mac Address Ghost", pkg: "diewland.changemac", badge: "badge-net", icon: "👻",
+    desc: "ডিভাইসের MAC (Media Control Access) এড্রেস পরিবর্তন করতে কাজে আসে। একাউন্ট রিগেইন এক্সেস করতে ডিভাইসের ম্যাক প্রোফাইলিং এর জন্যও ব্যবহৃত হতো।" },
+  { cat: "Networking", name: "OpenVPN", pkg: "net.openvpn.openvpn", badge: "badge-sec", icon: "🔒",
+    desc: "ভার্চুয়াল প্রাইভেট নেটওয়ার্ক তৈরী করে। এখন নানান ফ্রি/প্রিমিয়াম ভিপিএন এপ্লিকেশন সহজেই পাওয়া যায়।" },
+  { cat: "Networking", name: "Orbot", pkg: "org.torproject.android", badge: "badge-sec", icon: "🧅",
+    desc: "শুধু VPN নয়, এটি Onion Extension যুক্ত Deep Web এক্সপ্লোর করা এবং প্রাইভেট নেটওয়ার্কে যুক্ত হওয়ার অনন্য এপ্লিকেশন।" },
+  { cat: "Networking", name: "Orweb", pkg: "info.guardianproject.browser", badge: "badge-sec", icon: "🌍",
+    desc: "কাস্টমাইজড প্রক্সি সেটআপে প্রাইভেট নেটওয়ার্ক ব্রাউজিং এপ্লিকেশন।" },
+  { cat: "Networking", name: "Proxy Browser", pkg: "com.proxyBrowser", badge: "badge-net", icon: "🕶️",
+    desc: "ভার্চুয়াল প্রাইভেট নেটওয়ার্কে যুক্ত থেকে নিজের আইপি এড্রেস লুকিয়ে প্রক্সির মাধ্যমে ব্রাউজিং করার এপ্লিকেশন।" },
+  { cat: "Networking", name: "ProxyDroid", pkg: "org.proxydroid", badge: "badge-net", icon: "🔄",
+    desc: "HTTP, HTTPS, SOCKS4 এবং SOCKS5 প্রক্সি প্রোটোকলে খুবই স্ট্রং প্রক্সি এপ্লিকেশন। প্রক্সি কাস্টমাইজেশন করা যায়।" },
+  { cat: "Networking", name: "Proxy Server", pkg: "com.icecoldapps.proxyserver", badge: "badge-net", icon: "🖥️",
+    desc: "ছোট একটি এপ্লিকেশন হলেও কাস্টমাইজ প্রক্সি সার্ভার তৈরী করতে সক্ষম।" },
+
+  // ── APP STORE ──
+  { cat: "App Store", name: "BAM (Best App Market)", pkg: "com.bestappsmarket.android.bestapps", badge: "badge-tool", icon: "🏪",
+    desc: "Google Play Policy-র বাইরে নানান থার্ড-পার্টি এপ্লিকেশন পাওয়ার জন্য Best Application Market।" },
+  { cat: "App Store", name: "BlackMart", pkg: "org.blackmart.market", badge: "badge-tool", icon: "⬛",
+    desc: "নানান পেইড এপ্লিকেশন বিনামূল্যে পেতে পারেন এই মার্কেটে।" },
+  { cat: "App Store", name: "F-Droid", pkg: null, badge: "badge-tool", icon: "🟢",
+    desc: "বিভিন্ন থার্ড পার্টি এপ্লিকেশনের বিশাল ভান্ডার পেয়ে যাবেন। অফিশিয়াল ওয়েবসাইট থেকে APK ডাউনলোড করুন।",
+    webOnly: true, webUrl: "https://f-droid.org" },
+
+  // ── COMMUNICATION ──
+  { cat: "Communication", name: "Spoof Mailer (Fake Mailer)", pkg: null, badge: "badge-hack", icon: "✉️",
+    desc: "নিজের ইমেইল এড্রেস লুকিয়ে অন্যের ইমেইল এড্রেস ব্যবহার করে ভিক্টিমকে ইমেইল পাঠানো। বর্তমানে Maintain হয় না — Live Online Tool বা Custom Server ব্যবহার করুন।",
+    webOnly: true, webUrl: "https://www.google.com/search?q=Fake+Mail+Spoofer+Online" },
+  { cat: "Communication", name: "Call Assistant", pkg: "com.popularapp.fakecall", badge: "badge-tool", icon: "📞",
+    desc: "প্র্যাংক বা জরুরী কলের বাহানা দেখানোর এপ্লিকেশন। বিব্রতকর পরিস্থিতি থেকে রিলিফ পেতে কাজে আসে।" },
+  { cat: "Communication", name: "Call Recorder", pkg: "com.skvalex.callrecorder", badge: "badge-tool", icon: "🎙️",
+    desc: "কল রেকর্ড রাখার এপ্লিকেশন। পরিচিত বা অপরিচিতদের কল রেকর্ড রাখার প্রয়োজনে ব্যবহৃত হয়।" },
+  { cat: "Communication", name: "Fake Text Message", pkg: "com.neurondigital.FakeTextMessage", badge: "badge-hack", icon: "💬",
+    desc: "নিজের মোবাইলে অন্যের নাম্বার/কনটাক্ট শো করিয়ে মেসেজ জেনারেট করার জন্য। বিকল্পে 'Fake SMS Generator Apk' সার্চ করুন।" },
+  { cat: "Communication", name: "SMS Combo", pkg: "com.smscombo", badge: "badge-hack", icon: "💣",
+    desc: "একই নাম্বারে অনেক SMS পাঠিয়ে SMS Flooding করার এপ্লিকেশন।" },
+  { cat: "Communication", name: "SMS Retaliator", pkg: "com.openwave.smsretaliator", badge: "badge-hack", icon: "🔁",
+    desc: "Repetition প্রক্রিয়ায় SMS Bombing করার এপ্লিকেশন।" },
+
+  // ── FORENSIC ──
+  { cat: "Forensic", name: "LOIC", pkg: "l.o.i.c", badge: "badge-hack", icon: "⚡",
+    desc: "Low Orbit Ion Cannon — কোন ওয়েবসাইট বা সার্ভারে একই সময়ে অসংখ্য ডাটা প্যাকেট পাঠিয়ে Bandwidth শেষ করে ডাউন করার DDOS Attack টুল।" },
+  { cat: "Forensic", name: "CellID Info", pkg: "net.its_here.cellidinfo", badge: "badge-net", icon: "📶",
+    desc: "Cell ID Info পেতে পারেন — LAC, MCC, MNC, GSM/CDMA, SID, NID ইত্যাদি বিস্তারিত তথ্য।" },
+  { cat: "Forensic", name: "Exif Viewer", pkg: null, badge: "badge-tool", icon: "🖼️",
+    desc: "যেকোনো ফাইলের বিশেষত Image বা Photo হতে EXIF মেটা ডাটা এক্সপ্লোর করার এপ্লিকেশন।",
+    searchQuery: "Exif Viewer Apk" },
+  { cat: "Forensic", name: "Loggy", pkg: "com.koushikdutta.loggy", badge: "badge-tool", icon: "📋",
+    desc: "Android এপ্লিকেশনের মাধ্যমে নেটওয়ার্কে যুক্ত রেখে ডিভাইসের Networking Forensic Analysis করার এপ্লিকেশন।" },
+  { cat: "Forensic", name: "SIM Card", pkg: "com.gsmdev.simcard", badge: "badge-tool", icon: "💳",
+    desc: "সিমকার্ডের Serial, ISO, IMSI ইত্যাদি তথ্য পেতে পারেন।" },
+  { cat: "Forensic", name: "UnDelete", pkg: "fahrbot.apps.undelete", badge: "badge-tool", icon: "🗑️",
+    desc: "ডিলেট হওয়া Images, Video, Docs, Music, SMS, Call Logs, WhatsApp ইত্যাদির ডাটা রিস্টোর করার উপায়।" },
+  { cat: "Forensic", name: "Wifi Credentials Recovery", pkg: "evz.android.wifi_credentials_recovery", badge: "badge-net", icon: "🔑",
+    desc: "WiFi-এর Credentials ডাটা Recovery করতে সহায়ক।" },
+  { cat: "Forensic", name: "Wifi Key Recovery", pkg: "aws.apps.wifiKeyRecovery", badge: "badge-net", icon: "🗝️",
+    desc: "WiFi Network-এর SSID, PSK, Key MGMT Recovery করতে সহায়তা করবে।" },
+  { cat: "Forensic", name: "aLogCat", pkg: "org.jtb.alogcat", badge: "badge-tool", icon: "📜",
+    desc: "নেটওয়ার্কিং ডাটা Log করার জন্য Specified এপ্লিকেশন।" },
+  { cat: "Forensic", name: "DriveDroid", pkg: "com.softwarebakery.drivedroid", badge: "badge-hack", icon: "💾",
+    desc: "HID Attack-এর জন্য ব্যবহৃত — মোবাইলকে USB Bootable Drive হিসেবে ব্যবহার করা।" },
+  { cat: "Forensic", name: "USB Cleaver", pkg: "com.novaspirit.usbcleaver", badge: "badge-hack", icon: "🔌",
+    desc: "HID Attack-এর জন্য ব্যবহৃত — USB-এর মাধ্যমে সিস্টেম থেকে ডাটা সংগ্রহ।" },
+
+  // ── HACKING LEARNING ──
+  { cat: "Hacking Learning", name: "Ethical Hacking", pkg: "com.ethicalhacking", badge: "badge-sec", icon: "🎓",
+    desc: "Ethical Hacking শেখার জন্য সম্পূর্ণ গাইড এপ্লিকেশন।" },
+  { cat: "Hacking Learning", name: "Hackers Manual", pkg: "com.alienskills.hackers.manual", badge: "badge-sec", icon: "📖",
+    desc: "হ্যাকিং ম্যানুয়াল ও রেফারেন্স গাইড।" },
+  { cat: "Hacking Learning", name: "Hacking Tutorials", pkg: "x.abcd", badge: "badge-sec", icon: "▶️",
+    desc: "হ্যাকিং টিউটোরিয়াল সংকলন এপ্লিকেশন।" },
+  { cat: "Hacking Learning", name: "INFO P.D.S HACKER", pkg: "com.infopdshacker2015_wp", badge: "badge-sec", icon: "📚",
+    desc: "হ্যাকিং বিষয়ক তথ্য ও উপাত্তের সংকলন।" },
+  { cat: "Hacking Learning", name: "Kali Linux Tutorial", pkg: "com.alientrix.pritam.kalilinuxtutorial", badge: "badge-sec", icon: "🐉",
+    desc: "Kali Linux শেখার সম্পূর্ণ টিউটোরিয়াল এপ্লিকেশন।" },
+  { cat: "Hacking Learning", name: "Learn Metasploit", pkg: "learn.metasploit.tutorial", badge: "badge-sec", icon: "💡",
+    desc: "Metasploit Framework শেখার টিউটোরিয়াল।" },
+  { cat: "Hacking Learning", name: "Linux Command Line", pkg: "com.ionicframework.lcl214661", badge: "badge-sec", icon: "⌨️",
+    desc: "Linux Command Line শেখার সম্পূর্ণ গাইড।" },
+  { cat: "Hacking Learning", name: "Terminal Command", pkg: "hsmnzaydn.serkanozaydin.net", badge: "badge-sec", icon: "💻",
+    desc: "Terminal Command Reference এপ্লিকেশন।" },
+
+  // ── CYBER ATTACKING ──
+  { cat: "Cyber Attacking", name: "Intercepter-NG", pkg: "su.sniff.cepter", badge: "badge-hack", icon: "🕵️",
+    desc: "MITM (Man-in-the-Middle) Attack-এর জন্য তথ্য ও উপাত্ত সংগ্রহের এপ্লিকেশন।" },
+  { cat: "Cyber Attacking", name: "cSploit", pkg: "org.csploit.android", badge: "badge-hack", icon: "⚔️",
+    desc: "Android-এর সবচেয়ে শক্তিশালী MITM Attack ও Network Security Assessment টুল।" },
+
+  // ── PENTESTING ──
+  { cat: "PenTesting", name: "0Day Exploits", pkg: "co.lobito.exploits", badge: "badge-hack", icon: "💀",
+    desc: "Penetration Testing-এর জন্য Zero-Day Exploit সংকলন এপ্লিকেশন।" },
+  { cat: "PenTesting", name: "AndRax Mobile Pentest", pkg: null, badge: "badge-hack", icon: "🧪",
+    desc: "Android Mobile Penetration Testing Framework।" },
+  { cat: "PenTesting", name: "Framework Android App", pkg: "com.bulbsecurity.framework.app", badge: "badge-hack", icon: "🏗️",
+    desc: "Penetration Testing Framework এপ্লিকেশন।" },
+  { cat: "PenTesting", name: "Hijacker", pkg: "com.hijacker", badge: "badge-hack", icon: "✈️",
+    desc: "WiFi Hacking Framework — Reaver, Pixiewps, Airodump-ng একসাথে ব্যবহার করার সুবিধা।" },
+  { cat: "PenTesting", name: "Nessus", pkg: "com.tenable", badge: "badge-hack", icon: "🔬",
+    desc: "Tenable-এর Vulnerability Scanner — নেটওয়ার্ক সিকিউরিটি যাচাই করার জন্য।" },
+  { cat: "PenTesting", name: "PenTest Tools", pkg: "com.itslap.pentesttools", badge: "badge-hack", icon: "🛠️",
+    desc: "একটিতেই সব Penetration Testing টুলস।" },
+  { cat: "PenTesting", name: "WiFinspect", pkg: "uk.co.opticiancms.wifiprobe", badge: "badge-hack", icon: "📡",
+    desc: "WiFi Network Inspection ও Security Audit Tool।" },
+
+  // ── NETWORK ANALYSIS ──
+  { cat: "Network Analysis", name: "AndFTP", pkg: "lysesoft.andftp", badge: "badge-net", icon: "📤",
+    desc: "File Transfer Protocol (FTP) Client — মোবাইল থেকে সার্ভারে ফাইল আপলোড, ডাউনলোড, রিনেম বা ডিলিট। FTP, SFTP, FTPS সাপোর্ট করে।" },
+  { cat: "Network Analysis", name: "Android Nmap", pkg: "com.android.nmap", badge: "badge-net", icon: "🗺️",
+    desc: "Network Exploration এবং Security Auditing Tool। Nmap-এর Android সংস্করণ।" },
+  { cat: "Network Analysis", name: "Bcmon", pkg: "com.bcmon.bcmon", badge: "badge-hack", icon: "📻",
+    desc: "Broadcom Chipset-এর ফোনের WiFi কার্ডকে Monitor Mode-এ নেওয়ার এপ্লিকেশন।" },
+  { cat: "Network Analysis", name: "Connect to SQL", pkg: "me.jromero.connect2sql", badge: "badge-net", icon: "🗄️",
+    desc: "Database Management ও SQL Server (MySQL, SQL Server) এ Access ও Control করা।" },
+  { cat: "Network Analysis", name: "ConnectBot", pkg: "org.connectbot", badge: "badge-net", icon: "🤖",
+    desc: "SSH ও Telnet Client — নিরাপদভাবে দূরবর্তী Linux Server বা Computer-এর Terminal Access করা।" },
+  { cat: "Network Analysis", name: "FING", pkg: "com.overlook.android.fing", badge: "badge-net", icon: "🔍",
+    desc: "Network Scanner ও Identifier — WiFi-তে কে কে আছে, ডিভাইসের নাম, IP ও MAC Address শনাক্ত করা।" },
+  { cat: "Network Analysis", name: "Firebind", pkg: "com.firebind.android", badge: "badge-net", icon: "🔥",
+    desc: "Firewall Port Testing-এর জন্য ব্যবহৃত হয়।" },
+  { cat: "Network Analysis", name: "Droid Havji", pkg: "com.droidsqlhavji", badge: "badge-hack", icon: "💉",
+    desc: "SQL Injection (SQLi) Tool — ওয়েব এপ্লিকেশনে SQL Vulnerability থেকে Database তথ্য যেমন Username, Password গ্রাব করা।" },
+  { cat: "Network Analysis", name: "FoxFi", pkg: "com.foxfi", badge: "badge-net", icon: "🦊",
+    desc: "WiFi Hotspot Sharing — Remote Access Tool হিসেবে অন্য ডিভাইস Access-এর জন্যও ব্যবহার করা যায়।" },
+  { cat: "Network Analysis", name: "HTTPing", pkg: "com.vanheusden.HTTPing", badge: "badge-net", icon: "📊",
+    desc: "HTTP Request-এর Latency Scanning এপ্লিকেশন।" },
+  { cat: "Network Analysis", name: "Hosts Editor", pkg: "com.nilhcem.hostseditor", badge: "badge-sys", icon: "📝",
+    desc: "System Hosts Edit করার এপ্লিকেশন — নেটওয়ার্ক Manipulate করার জন্য ব্যবহৃত।" },
+  { cat: "Network Analysis", name: "IP Location", pkg: "com.rochdev.android.iplocation", badge: "badge-net", icon: "📌",
+    desc: "IP থেকে Location ট্রেস করতে পারে — IP-এর Host Region ভিত্তিক লোকেশন দেখায়।" },
+  { cat: "Network Analysis", name: "IPv6 and More", pkg: "com.tsts.ipv6", badge: "badge-net", icon: "6️⃣",
+    desc: "IPv6 Network Testing ও Diagnostic Tool।" },
+  { cat: "Network Analysis", name: "LanDroid", pkg: "net.fidanov.landroid", badge: "badge-net", icon: "🌐",
+    desc: "All-in-One Network Utility — Ping, Port Scanner, DNS Lookup, Local IP Identify ও IP Calculation।" },
+  { cat: "Network Analysis", name: "MAMSoft Whois", pkg: "com.mamsoft.whois", badge: "badge-net", icon: "🔎",
+    desc: "Domain ও IP তথ্য অনুসন্ধান করার Whois Lookup Tool।" },
+  { cat: "Network Analysis", name: "Net Swiss Tool", pkg: "com.sanctuaire.netswisstool", badge: "badge-net", icon: "🇨🇭",
+    desc: "Advanced Network Monitoring ও Scanning টুল।" },
+  { cat: "Network Analysis", name: "NetScan", pkg: "com.wwnd.netmapper", badge: "badge-net", icon: "🗺️",
+    desc: "Local Network Scanning এপ্লিকেশন।" },
+  { cat: "Network Analysis", name: "Network Port Database", pkg: "aws.apps.netPortDb", badge: "badge-net", icon: "📖",
+    desc: "IP ও Port তথ্যের Dictionary — সব Port-এর বিবরণ পাওয়া যায়।" },
+  { cat: "Network Analysis", name: "Port Authority", pkg: null, badge: "badge-net", icon: "🚪",
+    desc: "High-Speed Port Scanner।" },
+  { cat: "Network Analysis", name: "Port Forwarder", pkg: "at.bherbst.net", badge: "badge-net", icon: "↪️",
+    desc: "Network Port Forwarding করার জন্য ব্যবহৃত।" },
+  { cat: "Network Analysis", name: "SSHTunnel", pkg: "org.sshtunnel", badge: "badge-net", icon: "🚇",
+    desc: "Proxy Tunnel তৈরী — SSH Server-এর ডাটা Encryption-এর জন্য কাজে লাগে।" },
+  { cat: "Network Analysis", name: "Shodan", pkg: "io.shodan.app", badge: "badge-hack", icon: "👁️",
+    desc: "Open CCTV, Server ইত্যাদি খুঁজে বের করার অনন্য Search Engine।" },
+  { cat: "Network Analysis", name: "Wake On Lan", pkg: "net.mafro.android.wakeonlan", badge: "badge-net", icon: "⏰",
+    desc: "Remotely Computer Control করা — নেটওয়ার্কে কম্পিউটার চালু করা।" },
+  { cat: "Network Analysis", name: "Wireless Tether", pkg: "android.tether", badge: "badge-hack", icon: "📶",
+    desc: "মোবাইলের Local Network-কে Hotspot তৈরী — ভিক্টিম Connect করিয়ে ডিভাইসের তথ্য সংগ্রহ।" },
+  { cat: "Network Analysis", name: "ezNetScan", pkg: "com.vrsspl.eznetscan", badge: "badge-net", icon: "📡",
+    desc: "Network Management ও Inventory Exploring এপ্লিকেশন।" },
+
+  // ── REMOTE ACCESS ──
+  { cat: "Remote Access", name: "AirDroid", pkg: "com.sand.airdroid", badge: "badge-tool", icon: "🛫",
+    desc: "PC বা Browser থেকে Android Mobile Management — ফাইল ট্রান্সফার, স্ক্রিন দেখা।" },
+  { cat: "Remote Access", name: "AirDroid Pro", pkg: "com.sand.airdroid", badge: "badge-tool", icon: "🛩️",
+    desc: "PC বা Browser থেকে Mobile Management-এর Premium সংস্করণ — বিশেষ Premium Access।" },
+  { cat: "Remote Access", name: "BT Info", pkg: null, badge: "badge-net", icon: "🦷",
+    desc: "Bluetooth-এর মাধ্যমে অন্য মোবাইলের ডাটা Management ও Access করা।" },
+  { cat: "Remote Access", name: "DynDNS Client", pkg: null, badge: "badge-net", icon: "🌐",
+    desc: "Dynamic IP Update এপ্লিকেশন — IP পরিবর্তন হলেও Domain কাজ করে।" },
+  { cat: "Remote Access", name: "No IP Update", pkg: null, badge: "badge-net", icon: "🔗",
+    desc: "Hostname বা Domain আপডেট রাখার এপ্লিকেশন।" },
+  { cat: "Remote Access", name: "PAW Server", pkg: null, badge: "badge-sys", icon: "🐾",
+    desc: "ফোনকে Web Server-এ Convert করে PHP ও SQL-বেইজড Access ও Control করা।" },
+  { cat: "Remote Access", name: "TeamViewer", pkg: "com.teamviewer.teamviewer", badge: "badge-tool", icon: "👥",
+    desc: "ভিক্টিম ডিভাইস সম্পূর্ণ Screen Sharing ও Control করার বিখ্যাত এপ্লিকেশন।" },
+  { cat: "Remote Access", name: "VNC Viewer", pkg: "com.realvnc.viewer.android", badge: "badge-tool", icon: "🖥️",
+    desc: "Remote Desktop Protocol-এ ডিভাইস Access Management।" },
+  { cat: "Remote Access", name: "WebKey", pkg: null, badge: "badge-tool", icon: "🗝️",
+    desc: "Browser দিয়ে ফোন নিয়ন্ত্রণ — Root Permission প্রয়োজন।" },
+
+  // ── ROUTER ──
+  { cat: "Router", name: "Router KeyGen", pkg: "org.routerkeygen", badge: "badge-hack", icon: "📡",
+    desc: "Router-এর Default WiFi Password বের করার এপ্লিকেশন।" },
+  { cat: "Router", name: "Router Pwn", pkg: null, badge: "badge-hack", icon: "💥",
+    desc: "Router-এর নিরাপত্তা ত্রুটি (Exploit) খুঁজে বের করার টুল।" },
+  { cat: "Router", name: "WIBR", pkg: null, badge: "badge-hack", icon: "🔓",
+    desc: "Brute Force ও Dictionary Attack-এর মাধ্যমে WiFi Password বের করা।" },
+
+  // ── SCRIPTING ──
+  { cat: "Scripting", name: "Llama", pkg: null, badge: "badge-tool", icon: "🦙",
+    desc: "Location-বেইজড Automation Tool — GPS না, বরং Cell Tower ব্যবহার করে Location ট্রেসিং।" },
+  { cat: "Scripting", name: "Perl for Android", pkg: null, badge: "badge-sys", icon: "🐪",
+    desc: "Android-এ Perl Programming Language রান করার এপ্লিকেশন।" },
+  { cat: "Scripting", name: "Python for Android", pkg: null, badge: "badge-sys", icon: "🐍",
+    desc: "Android-এ Python Script চালানোর এপ্লিকেশন।" },
+  { cat: "Scripting", name: "Python3 for Android", pkg: null, badge: "badge-sys", icon: "🐍",
+    desc: "Android-এ Python 3 Script চালানোর এপ্লিকেশন।" },
+  { cat: "Scripting", name: "SL4A", pkg: null, badge: "badge-sys", icon: "🎭",
+    desc: "Android-এ বিভিন্ন Programming Language Utilize করার Scripting Layer।" },
+  { cat: "Scripting", name: "Script Launcher", pkg: null, badge: "badge-sys", icon: "🚀",
+    desc: "Script Running Shortcut করার এপ্লিকেশন।" },
+  { cat: "Scripting", name: "TaskBomb", pkg: null, badge: "badge-sys", icon: "💣",
+    desc: "Schedule-ভিত্তিক Task Automation এপ্লিকেশন।" },
+
+  // ── SECURITY ──
+  { cat: "Security", name: "BlackList", pkg: null, badge: "badge-sec", icon: "🚫",
+    desc: "Call ও SMS Filtering এপ্লিকেশন।" },
+  { cat: "Security", name: "DroidSheep", pkg: null, badge: "badge-hack", icon: "🐑",
+    desc: "Session Hijacking — একই নেটওয়ার্কে অন্যের Session চুরি।" },
+  { cat: "Security", name: "DroidWall", pkg: null, badge: "badge-sec", icon: "🧱",
+    desc: "Android Firewall Management — iptables-বেইজড Firewall।" },
+  { cat: "Security", name: "KeePass", pkg: "keepass2android.app2", badge: "badge-sec", icon: "🔐",
+    desc: "Password Manager — সকল পাসওয়ার্ড নিরাপদে সংরক্ষণ।" },
+  { cat: "Security", name: "Mercury", pkg: null, badge: "badge-sec", icon: "☿",
+    desc: "Android App Security Assessment Framework।" },
+  { cat: "Security", name: "Mercury Agent", pkg: null, badge: "badge-sec", icon: "🕵️",
+    desc: "Android App Security Assessment-এর Agent সংস্করণ।" },
+  { cat: "Security", name: "RedPhone", pkg: null, badge: "badge-sec", icon: "🔴",
+    desc: "Encrypted Voice Calling এপ্লিকেশন।" },
+  { cat: "Security", name: "Security Key Generator Pro", pkg: null, badge: "badge-sec", icon: "🔑",
+    desc: "শক্তিশালী Password ও Key তৈরি করার এপ্লিকেশন।" },
+  { cat: "Security", name: "StripGuard", pkg: null, badge: "badge-sec", icon: "🛡️",
+    desc: "SSL Strip আক্রমণ থেকে সুরক্ষা নিশ্চিত করার এপ্লিকেশন।" },
+  { cat: "Security", name: "Wifi Protector", pkg: null, badge: "badge-sec", icon: "📶",
+    desc: "WiFi Attack থেকে সুরক্ষা নিশ্চিত করে।" },
+  { cat: "Security", name: "zIPS", pkg: null, badge: "badge-sec", icon: "⚡",
+    desc: "Mobile Intrusion Prevention System।" },
+
+  // ── SNIFFING ──
+  { cat: "Sniffing", name: "DroidSniff", pkg: null, badge: "badge-hack", icon: "👃",
+    desc: "একই নেটওয়ার্কে থাকা অন্যদের Social Media Account Hijacking।" },
+  { cat: "Sniffing", name: "Intercepter NG Lite", pkg: null, badge: "badge-hack", icon: "🕷️",
+    desc: "All-in-One Network Sniffer ও Penetration Tool।" },
+  { cat: "Sniffing", name: "MobiPast", pkg: null, badge: "badge-hack", icon: "👤",
+    desc: "Spyware এপ্লিকেশন — টার্গেট ডিভাইসের উপর নজরদারি।" },
+  { cat: "Sniffing", name: "Network Spoofer", pkg: null, badge: "badge-hack", icon: "🌊",
+    desc: "Internet Protocol System MITM Attack-এর মতো Network Manipulation।" },
+  { cat: "Sniffing", name: "Port Foreworder", pkg: null, badge: "badge-net", icon: "↪️",
+    desc: "Port Redirection এপ্লিকেশন।" },
+  { cat: "Sniffing", name: "SSL Strip for Android", pkg: null, badge: "badge-hack", icon: "🔓",
+    desc: "HTTPS Connection-কে HTTP-তে Downgrade করে হ্যাকিং Activity।" },
+  { cat: "Sniffing", name: "Shark", pkg: null, badge: "badge-hack", icon: "🦈",
+    desc: "Packet Sniffer এপ্লিকেশন — নেটওয়ার্ক প্যাকেট ক্যাপচার।" },
+  { cat: "Sniffing", name: "SharkReader", pkg: null, badge: "badge-hack", icon: "📄",
+    desc: "Packet Sniffing ডাটা Reader এপ্লিকেশন।" },
+  { cat: "Sniffing", name: "WhatsApp Sniffer", pkg: null, badge: "badge-hack", icon: "💚",
+    desc: "একই WiFi-এর অন্যদের WhatsApp Message পড়া [End-to-End Encryption-এর কারণে বর্তমানে কঠিন]।" },
+
+  // ── SPYCAM ──
+  { cat: "SpyCam", name: "IP Cam Viewer", pkg: "com.pas.webcam", badge: "badge-hack", icon: "📹",
+    desc: "IP Camera Viewer — নেটওয়ার্কে CCTV ও IP Camera দেখার এপ্লিকেশন।" },
+  { cat: "SpyCam", name: "SC-OS", pkg: null, badge: "badge-hack", icon: "👁️",
+    desc: "SpyCam Operating System — গোপন ক্যামেরা হিসেবে ব্যবহার।" },
+  { cat: "SpyCam", name: "Secret Video Recorder Pro", pkg: null, badge: "badge-hack", icon: "🎬",
+    desc: "গোপনে ভিডিও রেকর্ড করার এপ্লিকেশন।" },
+
+  // ── SYSTEM ──
+  { cat: "System", name: "Ghost Commander Samba", pkg: "com.ghostsq.commander.samba", badge: "badge-sys", icon: "👻",
+    desc: "Dual-Panel File Management এপ্লিকেশন — Samba Network Share Support।" },
+  { cat: "System", name: "Ghost Commander", pkg: "com.ghostsq.commander", badge: "badge-sys", icon: "👻",
+    desc: "Dual-Panel File Management এপ্লিকেশন।" },
+  { cat: "System", name: "Init.d Toggler", pkg: null, badge: "badge-sys", icon: "⚙️",
+    desc: "X-plorer-এর Tree-View Interface ও Total Commander-এর Plugin System-বেইজড File Manager।" },
+  { cat: "System", name: "LiveBoot", pkg: "eu.chainfire.liveboot", badge: "badge-sys", icon: "🥾",
+    desc: "Boot System Analysis — বুট লগ রিয়েল-টাইমে দেখা।" },
+  { cat: "System", name: "Lucky Patcher", pkg: "com.chelpus.lackypatch", badge: "badge-sys", icon: "🍀",
+    desc: "License Verification Bypass, Google Ad Remove ও In-App Purchase Modify করার এপ্লিকেশন।" },
+  { cat: "System", name: "MTK Engineering", pkg: null, badge: "badge-sys", icon: "🔧",
+    desc: "MediaTek (MTK)-বেইজড System Analysis Tool।" },
+  { cat: "System", name: "Mobileuncle Tools", pkg: null, badge: "badge-sys", icon: "🔩",
+    desc: "ফোনের Hardware Testing, IMEI পরিবর্তন বা Signal Boost — Root Permission প্রয়োজন।" },
+  { cat: "System", name: "OS Monitor", pkg: null, badge: "badge-sys", icon: "📊",
+    desc: "ফোনের Processor, RAM ও Network Connection রিয়েল-টাইমে Monitoring।" },
+  { cat: "System", name: "Proton Mail", pkg: "ch.protonmail.android", badge: "badge-sec", icon: "✉️",
+    desc: "Anonymity রেখে Private Mail করার End-to-End Encrypted Email।" },
+  { cat: "System", name: "ROEHSOFT RAM Expander", pkg: null, badge: "badge-sys", icon: "💾",
+    desc: "SD Card-এর অংশকে Swap Memory হিসেবে ব্যবহার করে Virtual RAM বাড়ানো।" },
+  { cat: "System", name: "ROM Manager", pkg: "com.koushikdutta.rommanager", badge: "badge-sys", icon: "📦",
+    desc: "Custom ROM Access Management এপ্লিকেশন।" },
+  { cat: "System", name: "ROM Tool Box Pro", pkg: null, badge: "badge-sys", icon: "🧰",
+    desc: "ROM Installer, App Manager, Root Browser, Font ও Boot Animation System Interacting।" },
+  { cat: "System", name: "RAShr", pkg: null, badge: "badge-sys", icon: "🔄",
+    desc: "System Recovery ও Kernel Flash Tool।" },
+  { cat: "System", name: "Root Booster Premium", pkg: null, badge: "badge-sys", icon: "🚀",
+    desc: "ফোনের Performance বৃদ্ধি করতে System Interacting এপ্লিকেশন।" },
+  { cat: "System", name: "Root Browser", pkg: "com.jrummy.root.browserfree", badge: "badge-sys", icon: "📁",
+    desc: "Rooted Directory (/data, /system) Access করতে সহায়তা করবে।" },
+  { cat: "System", name: "StickMount Pro", pkg: null, badge: "badge-sys", icon: "💾",
+    desc: "OTG-বেইজড Pendrive বা Hard Drive Mount করতে সহায়তা।" },
+  { cat: "System", name: "Switch Me", pkg: null, badge: "badge-sys", icon: "🔄",
+    desc: "একটি মোবাইলের জন্য Multiple User Profile তৈরী করা।" },
+  { cat: "System", name: "SwitchMe Key", pkg: null, badge: "badge-sys", icon: "🗝️",
+    desc: "Multiple User Profile Management করা।" },
+  { cat: "System", name: "System App Remover Pro", pkg: null, badge: "badge-sys", icon: "🗑️",
+    desc: "Pre-Install Application Management — Bloatware Remove।" },
+  { cat: "System", name: "Titanium Backup Pro", pkg: "com.keramidas.TitaniumBackup", badge: "badge-sys", icon: "🛡️",
+    desc: "Root Users-এর জন্য সম্পূর্ণ Backup এপ্লিকেশন।" },
+  { cat: "System", name: "Total Commander", pkg: "com.ghisler.android.TotalCommander", badge: "badge-sys", icon: "📂",
+    desc: "X-plorer-এর Tree View ও Dual Panel Plugin ব্যবহার করে File Management।" },
+  { cat: "System", name: "USB Keyboard", pkg: null, badge: "badge-sys", icon: "⌨️",
+    desc: "Android Mobile-কে PC-র Keyboard হিসেবে Utilize ও Command Execution।" },
+  { cat: "System", name: "X-plorer", pkg: null, badge: "badge-sys", icon: "🗺️",
+    desc: "File Management এপ্লিকেশন।" },
+  { cat: "System", name: "i-Jetty", pkg: null, badge: "badge-sys", icon: "⛵",
+    desc: "মোবাইলকে Web Server হিসেবে রান করানো ও Access Management।" },
+
+  // ── TERMINAL ──
+  { cat: "Terminal", name: "Termux", pkg: "com.termux", badge: "badge-sys", icon: "🖥️",
+    desc: "Android-এর সবচেয়ে শক্তিশালী Linux Terminal Emulator — Package Manager সহ।" },
+  { cat: "Terminal", name: "ConnectBot", pkg: "org.connectbot", badge: "badge-net", icon: "🤖",
+    desc: "SSH ও Telnet Client — Remote Terminal Access।" },
+  { cat: "Terminal", name: "Terminal Emulator", pkg: "jackpal.androidterm", badge: "badge-sys", icon: "💻",
+    desc: "Android-এ Linux Terminal Emulate করার এপ্লিকেশন।" },
+  { cat: "Terminal", name: "Terminal IDE", pkg: "com.spartacusrex.spartacuside", badge: "badge-sys", icon: "🛠️",
+    desc: "Android-এ Complete Linux Terminal ও Development Environment।" },
+  { cat: "Terminal", name: "Termux API", pkg: "com.termux.api", badge: "badge-sys", icon: "🔌",
+    desc: "Termux-এর সাথে Android System API Integration।" },
+
+  // ── WEB ──
+  { cat: "Web", name: "ASQLI", pkg: null, badge: "badge-hack", icon: "💉",
+    desc: "Android-এ SQL Injection Testing Tool।" },
+  { cat: "Web", name: "Admin Panel Finder", pkg: null, badge: "badge-hack", icon: "🔍",
+    desc: "ওয়েবসাইটের Hidden Admin Panel খুঁজে বের করার টুল।",
+    searchQuery: "Admin Panel Finder Apk Download" },
+  { cat: "Web", name: "DroidSQL", pkg: null, badge: "badge-hack", icon: "🗄️",
+    desc: "Android-এ SQL Injection Attack Tool।" },
+
+  // ── WIRELESS ──
+  { cat: "Wireless", name: "SpeedKey", pkg: null, badge: "badge-hack", icon: "⚡",
+    desc: "WiFi Password Cracking Tool।" },
+  { cat: "Wireless", name: "WIBR Pro", pkg: null, badge: "badge-hack", icon: "🔓",
+    desc: "WiFi Brute Force — উন্নত Dictionary ও Brute Force Attack।" },
+  { cat: "Wireless", name: "WLan Audit", pkg: null, badge: "badge-hack", icon: "📡",
+    desc: "WLAN Security Audit Tool।" },
+  { cat: "Wireless", name: "WPS Pin", pkg: null, badge: "badge-hack", icon: "📌",
+    desc: "WPS PIN-বেইজড WiFi Access টুল।" },
+  { cat: "Wireless", name: "WPSPIN", pkg: null, badge: "badge-hack", icon: "🔄",
+    desc: "WPS PIN Generator ও Tester।" },
+  { cat: "Wireless", name: "Wifi Radar", pkg: null, badge: "badge-net", icon: "📻",
+    desc: "WiFi Network Radar ও Scanner।" },
+  { cat: "Wireless", name: "Wifi Leaks", pkg: null, badge: "badge-hack", icon: "💧",
+    desc: "WiFi Vulnerability Leak Detection Tool।" },
+  { cat: "Wireless", name: "WIBR", pkg: null, badge: "badge-hack", icon: "🔨",
+    desc: "WiFi Brute Force Attack Tool।" },
+  { cat: "Wireless", name: "Wicap Pro", pkg: null, badge: "badge-hack", icon: "🦟",
+    desc: "WiFi Packet Capture ও Analysis Tool।" },
+  { cat: "Wireless", name: "Wifi Analyzer", pkg: "com.farproc.wifi.analyzer", badge: "badge-net", icon: "📊",
+    desc: "WiFi Network Analysis — Channel, Signal Strength, Frequency বিশ্লেষণ।" },
+  { cat: "Wireless", name: "Wifi Connector Library", pkg: null, badge: "badge-net", icon: "🔗",
+    desc: "Programmatic WiFi Connection Library।" },
+  { cat: "Wireless", name: "Wifi Password", pkg: null, badge: "badge-hack", icon: "🔑",
+    desc: "Saved WiFi Password দেখার এপ্লিকেশন।" },
+  { cat: "Wireless", name: "Wifi Access", pkg: null, badge: "badge-hack", icon: "📶",
+    desc: "WiFi Network Access Management Tool।" },
+  { cat: "Wireless", name: "WPA WPS Tester", pkg: "com.kexploit.expl", badge: "badge-hack", icon: "🧪",
+    desc: "WPA/WPS Vulnerability Testing ও WiFi Password Recovery।" },
+  { cat: "Wireless", name: "WPA WPS Tester Prime", pkg: null, badge: "badge-hack", icon: "⭐",
+    desc: "WPA WPS Tester-এর Premium সংস্করণ — অতিরিক্ত Algorithm সহ।" },
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let searchType = 'all';
+let activeCategory = 'all';
+
+// ═══════════════════════════════════════════
+// PRELOADER
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    document.getElementById('preloader').style.opacity = '0';
+    document.getElementById('preloader').style.transition = 'opacity 0.5s';
+    setTimeout(() => {
+      document.getElementById('preloader').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      initApp();
+    }, 500);
+  }, 3000);
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function initApp() {
+  const cats = ['all', ...new Set(APPS.map(a => a.cat))];
+  const nav = document.getElementById('catNav');
+  nav.innerHTML = '';
+  cats.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (c === 'all' ? ' active' : '');
+    btn.textContent = c === 'all' ? '🔍 সব' : catEmoji(c) + ' ' + c;
+    btn.onclick = () => filterCat(c, btn);
+    nav.appendChild(btn);
+  });
+  document.getElementById('totalCount').textContent = APPS.length;
+  renderAll();
+}
+
+function catEmoji(c) {
+  const m = { 'Networking':'🌐','App Store':'🏪','Communication':'💬','Forensic':'🔬',
+    'Hacking Learning':'🎓','Cyber Attacking':'⚔️','PenTesting':'🧪','Network Analysis':'📊',
+    'Remote Access':'🖥️','Router':'📡','Scripting':'📜','Security':'🛡️','Sniffing':'👃',
+    'SpyCam':'📷','System':'⚙️','Terminal':'💻','Web':'🌍','Wireless':'📶' };
+  return m[c] || '📱';
+}
+
+function renderAll() {
+  const query = document.getElementById('searchInput').value.toLowerCase().trim();
+  const content = document.getElementById('mainContent');
+  const noRes = document.getElementById('noResults');
+  content.innerHTML = '';
+  let total = 0;
+
+  const cats = activeCategory === 'all'
+    ? [...new Set(APPS.map(a => a.cat))]
+    : [activeCategory];
+
+  cats.forEach(cat => {
+    const filtered = APPS.filter(app => {
+      if (app.cat !== cat) return false;
+      if (!query) return true;
+      if (searchType === 'name')
+        return app.name.toLowerCase().includes(query);
+      if (searchType === 'cat')
+        return app.cat.toLowerCase().includes(query);
+      return app.name.toLowerCase().includes(query) ||
+             app.desc.toLowerCase().includes(query) ||
+             (app.pkg && app.pkg.toLowerCase().includes(query)) ||
+             app.cat.toLowerCase().includes(query);
+    });
+    if (!filtered.length) return;
+    total += filtered.length;
+
+    const sec = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'section-title';
+    title.innerHTML = `${catEmoji(cat)} ${cat} <span class="cat-count">${filtered.length}</span>`;
+    sec.appendChild(title);
+
+    const grid = document.createElement('div');
+    grid.className = 'apps-grid';
+    filtered.forEach(app => grid.appendChild(buildCard(app)));
+    sec.appendChild(grid);
+    content.appendChild(sec);
+  });
+
+  document.getElementById('visibleCount').textContent = total;
+  noRes.style.display = total === 0 ? 'block' : 'none';
+}
+
+function buildCard(app) {
+  const card = document.createElement('div');
+  card.className = 'app-card';
+
+  const playLink = app.pkg
+    ? `https://play.google.com/store/apps/details?id=${app.pkg}`
+    : `https://play.google.com/store/search?q=${encodeURIComponent(app.name)}&c=apps`;
+  const searchLink = `https://www.google.com/search?q=${encodeURIComponent((app.searchQuery || app.name) + ' apk')}`;
+  const tutLink = `https://www.google.com/search?q=${encodeURIComponent(app.name + ' tutorial how to use')}`;
+
+  let actions = '';
+  if (!app.webOnly) {
+    actions += `<a class="btn-action btn-play" href="${playLink}" target="_blank">▶ Play Store</a>`;
+    actions += `<a class="btn-action btn-search" href="${searchLink}" target="_blank">🔍 APK খুঁজুন</a>`;
+  } else {
+    actions += `<a class="btn-action btn-web" href="${app.webUrl || searchLink}" target="_blank">🌐 ওয়েব টুল</a>`;
+    actions += `<a class="btn-action btn-search" href="${searchLink}" target="_blank">🔍 বিকল্প খুঁজুন</a>`;
+  }
+  actions += `<a class="btn-action btn-tut" href="${tutLink}" target="_blank">📖 টিউটোরিয়াল</a>`;
+
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="app-icon">${app.icon}</div>
+      <div class="app-meta">
+        <div class="app-name" title="${app.name}">${app.name}</div>
+        <div class="app-pkg">${app.pkg || (app.webOnly ? '🌐 Web Tool' : 'Package N/A')}</div>
+      </div>
+      <span class="app-badge ${app.badge}">${app.cat}</span>
+    </div>
+    <div class="app-desc" id="desc-${app.name.replace(/\s/g,'_')}">${app.desc}</div>
+    <button class="read-more" onclick="toggleDesc(this, '${app.name.replace(/\s/g,'_')}')">▼ আরও পড়ুন</button>
+    <div class="card-actions">${actions}</div>
+  `;
+  return card;
+}
+
+function toggleDesc(btn, id) {
+  const d = document.getElementById('desc-' + id);
+  d.classList.toggle('expanded');
+  btn.textContent = d.classList.contains('expanded') ? '▲ কম দেখান' : '▼ আরও পড়ুন';
+}
+
+function filterApps() { renderAll(); }
+
+function setSearchType(type, btn) {
+  searchType = type;
+  document.querySelectorAll('.s-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+function filterCat(cat, btn) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+// scroll to top
+window.addEventListener('scroll', () => {
+  const st = document.getElementById('scrollTop');
+  st.classList.toggle('show', window.scrollY > 400);
+});
+</script>
+</body>
+</html>
